@@ -1,0 +1,1667 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 智能工作台</title>
+<style>
+:root {
+  --primary: #4F46E5;
+  --primary-light: #818CF8;
+  --primary-dark: #3730A3;
+  --bg: #0F172A;
+  --bg-card: #1E293B;
+  --bg-card-hover: #334155;
+  --bg-input: #0B1120;
+  --text: #F1F5F9;
+  --text-muted: #94A3B8;
+  --text-dim: #64748B;
+  --border: #334155;
+  --border-light: #475569;
+  --success: #10B981;
+  --warning: #F59E0B;
+  --danger: #EF4444;
+  --info: #3B82F6;
+  --purple: #8B5CF6;
+  --pink: #EC4899;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --shadow: 0 4px 6px -1px rgba(0,0,0,.3), 0 2px 4px -2px rgba(0,0,0,.2);
+  --shadow-lg: 0 10px 15px -3px rgba(0,0,0,.4), 0 4px 6px -4px rgba(0,0,0,.3);
+  --transition: all .2s ease;
+  --sidebar-width: 280px;
+  --header-height: 64px;
+}
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html, body { height:100%; overflow:hidden; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  background: var(--bg); color: var(--text); font-size:14px; line-height:1.6;
+  -webkit-font-smoothing: antialiased;
+}
+::-webkit-scrollbar { width:8px; height:8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius:4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--border-light); }
+
+/* Login */
+.login-overlay {
+  position: fixed; inset:0; z-index:9999;
+  display:flex; align-items:center; justify-content:center;
+  background: linear-gradient(135deg, #0F172A 0%, #1E1B4B 50%, #0F172A 100%);
+  transition: opacity .5s ease, visibility .5s ease;
+}
+.login-overlay.hidden { opacity:0; visibility:hidden; pointer-events:none; }
+.login-card {
+  width:420px; max-width:92vw;
+  background: var(--bg-card); border:1px solid var(--border);
+  border-radius: var(--radius-lg); padding:48px 40px;
+  box-shadow: var(--shadow-lg); text-align:center;
+}
+.login-card .logo-icon {
+  width:72px; height:72px; margin:0 auto 20px;
+  background: linear-gradient(135deg, var(--primary), var(--purple));
+  border-radius:20px; display:flex; align-items:center; justify-content:center;
+  font-size:32px; box-shadow: 0 8px 25px rgba(79,70,229,.4);
+}
+.login-card h1 { font-size:24px; font-weight:700; margin-bottom:8px; }
+.login-card p.subtitle { color:var(--text-muted); margin-bottom:32px; font-size:14px; }
+.login-tabs { display:flex; gap:4px; background:var(--bg-input); border-radius:10px; padding:4px; margin-bottom:24px; }
+.login-tab {
+  flex:1; padding:10px; border:none; border-radius:8px; cursor:pointer;
+  background:transparent; color:var(--text-muted); font-size:14px; font-weight:500;
+  transition: var(--transition);
+}
+.login-tab.active { background:var(--primary); color:#fff; }
+.login-form { display:flex; flex-direction:column; gap:14px; }
+.login-form input {
+  width:100%; padding:13px 16px; border:1px solid var(--border);
+  border-radius:10px; background:var(--bg-input); color:var(--text);
+  font-size:14px; outline:none; transition: var(--transition);
+}
+.login-form input:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(79,70,229,.15); }
+.login-form button {
+  width:100%; padding:13px; border:none; border-radius:10px;
+  background: linear-gradient(135deg, var(--primary), var(--purple));
+  color:#fff; font-size:15px; font-weight:600; cursor:pointer;
+  transition: var(--transition); margin-top:8px;
+}
+.login-form button:hover { transform:translateY(-1px); box-shadow:0 6px 20px rgba(79,70,229,.35); }
+.login-hint {
+  margin-top:20px; padding:12px; background:rgba(59,130,246,.1);
+  border:1px solid rgba(59,130,246,.2); border-radius:8px;
+  font-size:12px; color:var(--text-muted); text-align:left;
+}
+.login-hint code { color:var(--primary-light); font-weight:600; }
+
+/* Layout */
+.app-container { display:flex; height:100vh; }
+
+/* Sidebar */
+.sidebar {
+  width: var(--sidebar-width); min-width: var(--sidebar-width);
+  background: var(--bg-card); border-right:1px solid var(--border);
+  display:flex; flex-direction:column; z-index:100;
+}
+.sidebar-header {
+  padding:20px; border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:12px;
+}
+.sidebar-header .logo-icon {
+  width:40px; height:40px; border-radius:10px;
+  background: linear-gradient(135deg, var(--primary), var(--purple));
+  display:flex; align-items:center; justify-content:center; font-size:18px;
+}
+.sidebar-header h2 { font-size:16px; font-weight:700; }
+.sidebar-header span { font-size:11px; color:var(--text-dim); display:block; }
+.board-nav { padding:12px; flex:1; overflow-y:auto; }
+.board-nav-title {
+  font-size:11px; text-transform:uppercase; letter-spacing:1px;
+  color:var(--text-dim); padding:8px 12px; margin-bottom:4px; font-weight:600;
+}
+.board-item {
+  display:flex; align-items:center; gap:10px;
+  padding:11px 14px; border-radius:10px; cursor:pointer;
+  transition: var(--transition); margin-bottom:2px;
+  border:1px solid transparent;
+}
+.board-item:hover { background:var(--bg-card-hover); }
+.board-item.active { background: rgba(79,70,229,.15); border-color:rgba(79,70,229,.3); }
+.board-item .board-icon {
+  width:32px; height:32px; border-radius:8px; display:flex;
+  align-items:center; justify-content:center; font-size:16px; flex-shrink:0;
+}
+.board-item .board-info { flex:1; min-width:0; }
+.board-item .board-name { font-size:14px; font-weight:500; }
+.board-item .board-count { font-size:11px; color:var(--text-dim); }
+.board-item .board-color-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+.sidebar-footer { padding:12px; border-top:1px solid var(--border); }
+.user-info {
+  display:flex; align-items:center; gap:10px;
+  padding:10px; border-radius:10px; background:var(--bg-input);
+  margin-bottom:8px;
+}
+.user-avatar {
+  width:36px; height:36px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:16px; flex-shrink:0;
+}
+.user-avatar.admin { background: linear-gradient(135deg, var(--primary), var(--purple)); }
+.user-avatar.user { background: linear-gradient(135deg, var(--info), var(--success)); }
+.user-details { flex:1; min-width:0; }
+.user-details .user-name { font-size:13px; font-weight:600; }
+.user-details .user-role { font-size:11px; padding:1px 6px; border-radius:4px; display:inline-block; }
+.user-role.admin { background:rgba(139,92,246,.2); color:var(--purple); }
+.user-role.user { background:rgba(16,185,129,.2); color:var(--success); }
+.btn-logout {
+  width:100%; padding:9px; border:1px solid var(--border); border-radius:8px;
+  background:transparent; color:var(--text-muted); font-size:13px;
+  cursor:pointer; transition: var(--transition);
+}
+.btn-logout:hover { background:rgba(239,68,68,.1); border-color:var(--danger); color:var(--danger); }
+
+/* Top Bar */
+.main-content { flex:1; display:flex; flex-direction:column; min-width:0; }
+.top-bar {
+  height: var(--header-height); min-height: var(--header-height);
+  display:flex; align-items:center; padding:0 24px;
+  border-bottom:1px solid var(--border); background:var(--bg-card);
+  gap:16px;
+}
+.top-bar .board-title-area { display:flex; align-items:center; gap:12px; }
+.board-title-area .board-icon-lg {
+  width:40px; height:40px; border-radius:10px; display:flex;
+  align-items:center; justify-content:center; font-size:20px;
+}
+.board-title-area h1 { font-size:18px; font-weight:700; }
+.board-title-area p { font-size:12px; color:var(--text-muted); }
+.top-actions { margin-left:auto; display:flex; align-items:center; gap:8px; }
+.btn {
+  display:inline-flex; align-items:center; gap:6px;
+  padding:8px 14px; border-radius:8px; border:1px solid var(--border);
+  background:var(--bg-input); color:var(--text); font-size:13px;
+  cursor:pointer; transition: var(--transition); font-weight:500;
+}
+.btn:hover { background:var(--bg-card-hover); border-color:var(--border-light); }
+.btn-primary { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); border-color:var(--primary); color:#fff; }
+.btn-primary:hover { transform:translateY(-1px); box-shadow:0 4px 12px rgba(79,70,229,.3); }
+.btn-success { background:var(--success); border-color:var(--success); color:#fff; }
+.btn-warning { background:var(--warning); border-color:var(--warning); color:#000; }
+.btn-danger { background:var(--danger); border-color:var(--danger); color:#fff; }
+.btn-sm { padding:5px 10px; font-size:12px; }
+.search-box { position:relative; display:flex; align-items:center; }
+.search-box input {
+  width:220px; padding:8px 14px 8px 36px; border:1px solid var(--border);
+  border-radius:8px; background:var(--bg-input); color:var(--text);
+  font-size:13px; outline:none; transition: var(--transition);
+}
+.search-box input:focus { border-color:var(--primary); width:280px; }
+.search-box .search-icon { position:absolute; left:11px; font-size:14px; color:var(--text-dim); }
+
+/* Content */
+.content-area { flex:1; overflow-y:auto; padding:24px; }
+
+/* Stats */
+.stats-row { display:grid; grid-template-columns:repeat(auto-fit, minmax(180px,1fr)); gap:12px; margin-bottom:24px; }
+.stat-card { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); padding:16px; transition: var(--transition); }
+.stat-card:hover { border-color:var(--border-light); }
+.stat-card .stat-value { font-size:28px; font-weight:800; }
+.stat-card .stat-label { font-size:12px; color:var(--text-muted); margin-top:4px; }
+.stat-card.blue .stat-value { color:var(--info); }
+.stat-card.green .stat-value { color:var(--success); }
+.stat-card.orange .stat-value { color:var(--warning); }
+.stat-card.purple .stat-value { color:var(--purple); }
+
+/* AI Panel */
+.ai-panel {
+  background: linear-gradient(135deg, rgba(79,70,229,.1), rgba(139,92,246,.1));
+  border:1px solid rgba(139,92,246,.3); border-radius:var(--radius);
+  padding:16px; margin-bottom:24px;
+}
+.ai-panel-header { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+.ai-panel-header .ai-icon {
+  width:36px; height:36px; border-radius:9px; display:flex;
+  align-items:center; justify-content:center; font-size:18px;
+  background: linear-gradient(135deg, var(--primary), var(--purple));
+}
+.ai-panel-header h3 { font-size:14px; font-weight:600; }
+.ai-panel-header span { font-size:11px; color:var(--text-muted); }
+.ai-input-row { display:flex; gap:8px; }
+.ai-input-row input {
+  flex:1; padding:10px 14px; border:1px solid var(--border);
+  border-radius:8px; background:var(--bg-input); color:var(--text);
+  font-size:13px; outline:none; transition: var(--transition);
+}
+.ai-input-row input:focus { border-color:var(--primary); }
+.ai-suggestions { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+.ai-suggestion-chip {
+  padding:5px 12px; border-radius:20px; font-size:12px;
+  background:var(--bg-input); border:1px solid var(--border);
+  color:var(--text-muted); cursor:pointer; transition: var(--transition);
+}
+.ai-suggestion-chip:hover { background:rgba(79,70,229,.15); border-color:var(--primary); color:var(--text); }
+
+/* Tree */
+.tree-container { max-width:1000px; margin:0 auto; }
+.tree-item { margin-bottom:6px; animation: fadeIn .25s ease; }
+.tree-item-header {
+  display:flex; align-items:center; gap:8px;
+  padding:12px 16px; background:var(--bg-card); border:1px solid var(--border);
+  border-radius:var(--radius); cursor:pointer;
+  transition: var(--transition);
+}
+.tree-item-header:hover { background:var(--bg-card-hover); border-color:var(--border-light); }
+.tree-item-header.active { border-color:var(--primary); background:rgba(79,70,229,.08); }
+.tree-item-header .expand-btn {
+  width:24px; height:24px; border-radius:6px; display:flex;
+  align-items:center; justify-content:center; font-size:12px;
+  background:var(--bg-input); border:1px solid var(--border);
+  cursor:pointer; color:var(--text-muted); transition: var(--transition); flex-shrink:0;
+}
+.tree-item-header .expand-btn:hover { background:var(--primary); color:#fff; border-color:var(--primary); }
+.tree-item-header .item-icon {
+  width:32px; height:32px; border-radius:8px; display:flex;
+  align-items:center; justify-content:center; font-size:15px; flex-shrink:0;
+}
+.tree-item-header .item-title { flex:1; font-size:14px; font-weight:500; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tree-item-header .item-meta { display:flex; align-items:center; gap:6px; flex-shrink:0; }
+.meta-tag { font-size:11px; padding:2px 8px; border-radius:4px; font-weight:500; }
+.meta-tag.price { background:rgba(245,158,11,.15); color:var(--warning); }
+.meta-tag.doc { background:rgba(59,130,246,.15); color:var(--info); }
+.meta-tag.note { background:rgba(16,185,129,.15); color:var(--success); }
+.meta-tag.important { background:rgba(239,68,68,.15); color:var(--danger); }
+.tree-item-header .item-actions { display:flex; align-items:center; gap:4px; opacity:0; transition: var(--transition); flex-shrink:0; }
+.tree-item-header:hover .item-actions { opacity:1; }
+.action-btn {
+  width:28px; height:28px; border-radius:6px; display:flex;
+  align-items:center; justify-content:center; font-size:12px;
+  background:transparent; border:1px solid transparent;
+  color:var(--text-muted); cursor:pointer; transition: var(--transition);
+}
+.action-btn:hover { background:var(--bg-input); border-color:var(--border); color:var(--text); }
+.action-btn.danger:hover { background:rgba(239,68,68,.1); color:var(--danger); border-color:var(--danger); }
+.tree-children { padding-left:32px; margin-top:4px; }
+
+/* Empty */
+.empty-state { text-align:center; padding:60px 20px; color:var(--text-muted); }
+.empty-state .empty-icon { font-size:48px; margin-bottom:16px; }
+.empty-state h3 { font-size:16px; margin-bottom:8px; color:var(--text); }
+.empty-state p { font-size:13px; margin-bottom:20px; }
+
+/* Detail Panel */
+.detail-panel {
+  position:fixed; right:0; top:0; bottom:0;
+  width:480px; max-width:100vw; z-index:200;
+  background:var(--bg-card); border-left:1px solid var(--border);
+  box-shadow: var(--shadow-lg);
+  transform:translateX(100%); transition: transform .3s ease;
+  display:flex; flex-direction:column;
+}
+.detail-panel.open { transform:translateX(0); }
+.detail-header { padding:20px 24px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:12px; }
+.detail-header .detail-icon { width:40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px; }
+.detail-header h2 { flex:1; font-size:16px; font-weight:600; }
+.detail-close {
+  width:36px; height:36px; border-radius:8px; display:flex;
+  align-items:center; justify-content:center; font-size:18px;
+  background:transparent; border:1px solid var(--border);
+  color:var(--text-muted); cursor:pointer; transition: var(--transition);
+}
+.detail-close:hover { background:rgba(239,68,68,.1); color:var(--danger); border-color:var(--danger); }
+.detail-body { flex:1; overflow-y:auto; padding:24px; }
+.form-group { margin-bottom:20px; }
+.form-group label { display:block; font-size:13px; font-weight:500; margin-bottom:6px; color:var(--text-muted); }
+.form-control {
+  width:100%; padding:10px 14px; border:1px solid var(--border);
+  border-radius:8px; background:var(--bg-input); color:var(--text);
+  font-size:13px; outline:none; transition: var(--transition);
+}
+.form-control:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(79,70,229,.1); }
+textarea.form-control { resize:vertical; min-height:80px; font-family:inherit; }
+
+/* Sub items */
+.sub-items-list { margin-top:8px; }
+.sub-item-row {
+  display:flex; align-items:center; gap:8px;
+  padding:8px 12px; background:var(--bg-input);
+  border:1px solid var(--border); border-radius:8px; margin-bottom:6px;
+}
+.sub-item-row input { flex:1; background:transparent; border:none; outline:none; color:var(--text); font-size:13px; }
+.sub-item-row .remove-sub {
+  width:24px; height:24px; border-radius:6px; display:flex;
+  align-items:center; justify-content:center; font-size:12px;
+  background:transparent; border:none; color:var(--text-dim);
+  cursor:pointer; transition: var(--transition);
+}
+.sub-item-row .remove-sub:hover { background:rgba(239,68,68,.1); color:var(--danger); }
+
+/* File upload */
+.file-drop-zone {
+  border:2px dashed var(--border); border-radius:var(--radius);
+  padding:24px; text-align:center; cursor:pointer;
+  transition: var(--transition); margin-bottom:12px;
+}
+.file-drop-zone:hover, .file-drop-zone.dragover { border-color:var(--primary); background:rgba(79,70,229,.05); }
+.file-drop-zone .dz-icon { font-size:32px; margin-bottom:8px; }
+.file-drop-zone p { font-size:13px; color:var(--text-muted); }
+.file-drop-zone input[type="file"] { display:none; }
+.file-list { margin-top:8px; }
+.file-item {
+  display:flex; align-items:center; gap:10px;
+  padding:10px 12px; background:var(--bg-input);
+  border:1px solid var(--border); border-radius:8px; margin-bottom:6px;
+}
+.file-item .file-icon { font-size:20px; flex-shrink:0; }
+.file-item .file-info { flex:1; min-width:0; }
+.file-item .file-name { font-size:13px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.file-item .file-size { font-size:11px; color:var(--text-dim); }
+.file-item .file-actions { display:flex; gap:4px; }
+.file-item .file-btn {
+  width:28px; height:28px; border-radius:6px; display:flex;
+  align-items:center; justify-content:center; font-size:12px;
+  background:transparent; border:1px solid var(--border);
+  color:var(--text-muted); cursor:pointer; transition: var(--transition);
+}
+.file-btn:hover { background:var(--primary); color:#fff; border-color:var(--primary); }
+.file-btn.danger:hover { background:var(--danger); color:#fff; border-color:var(--danger); }
+
+/* Price */
+.price-row {
+  display:grid; grid-template-columns:1fr 1fr auto; gap:8px;
+  padding:10px 12px; background:var(--bg-input);
+  border:1px solid var(--border); border-radius:8px; margin-bottom:6px; align-items:center;
+}
+.price-row input { background:transparent; border:none; outline:none; color:var(--text); font-size:13px; padding:4px 0; }
+.price-row .remove-price {
+  width:24px; height:24px; border-radius:6px; display:flex;
+  align-items:center; justify-content:center; font-size:12px;
+  background:transparent; border:none; color:var(--text-dim);
+  cursor:pointer; transition: var(--transition);
+}
+.price-row .remove-price:hover { background:rgba(239,68,68,.1); color:var(--danger); }
+
+/* Tags */
+.tag-input-area { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+.tag-chip {
+  display:inline-flex; align-items:center; gap:4px;
+  padding:3px 10px; border-radius:12px; font-size:11px;
+  background:rgba(79,70,229,.15); color:var(--primary-light);
+  border:1px solid rgba(79,70,229,.2);
+}
+.tag-chip .tag-remove { cursor:pointer; opacity:.6; }
+.tag-chip .tag-remove:hover { opacity:1; }
+
+/* Modal */
+.modal-overlay {
+  position:fixed; inset:0; z-index:300;
+  background:rgba(0,0,0,.6); backdrop-filter:blur(4px);
+  display:flex; align-items:center; justify-content:center;
+  opacity:0; visibility:hidden; transition: all .25s ease;
+}
+.modal-overlay.open { opacity:1; visibility:visible; }
+.modal {
+  width:500px; max-width:92vw; max-height:85vh; overflow-y:auto;
+  background:var(--bg-card); border:1px solid var(--border);
+  border-radius:var(--radius-lg); box-shadow:var(--shadow-lg);
+  transform:scale(.95); transition: transform .25s ease;
+}
+.modal-overlay.open .modal { transform:scale(1); }
+.modal-header { padding:20px 24px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:12px; }
+.modal-header h2 { flex:1; font-size:16px; font-weight:600; }
+.modal-body { padding:24px; }
+.modal-footer { padding:16px 24px; border-top:1px solid var(--border); display:flex; gap:8px; justify-content:flex-end; }
+
+/* Toast */
+.toast-container { position:fixed; top:20px; right:20px; z-index:400; display:flex; flex-direction:column; gap:8px; }
+.toast {
+  padding:12px 20px; border-radius:10px; font-size:13px;
+  display:flex; align-items:center; gap:8px;
+  animation: toastIn .3s ease, toastOut .3s ease 2.7s forwards;
+  box-shadow:var(--shadow-lg); max-width:360px;
+}
+.toast.success { background:rgba(16,185,129,.15); border:1px solid rgba(16,185,129,.3); color:var(--success); }
+.toast.error { background:rgba(239,68,68,.15); border:1px solid rgba(239,68,68,.3); color:var(--danger); }
+.toast.info { background:rgba(59,130,246,.15); border:1px solid rgba(59,130,246,.3); color:var(--info); }
+@keyframes toastIn { from{transform:translateX(100%);opacity:0;} to{transform:translateX(0);opacity:1;} }
+@keyframes toastOut { from{opacity:1;} to{opacity:0;transform:translateX(100%);} }
+
+/* Viewer */
+.viewer-overlay {
+  position:fixed; inset:0; z-index:350;
+  background:rgba(0,0,0,.8); backdrop-filter:blur(6px);
+  display:flex; align-items:center; justify-content:center;
+  opacity:0; visibility:hidden; transition: all .25s ease;
+}
+.viewer-overlay.open { opacity:1; visibility:visible; }
+.viewer-content {
+  width:90vw; max-width:900px; height:85vh; max-height:85vh;
+  background:var(--bg-card); border-radius:var(--radius-lg);
+  display:flex; flex-direction:column; overflow:hidden;
+  transform:scale(.95); transition: transform .25s ease;
+}
+.viewer-overlay.open .viewer-content { transform:scale(1); }
+.viewer-header { padding:16px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:10px; }
+.viewer-header h3 { flex:1; font-size:15px; }
+.viewer-body { flex:1; overflow:auto; padding:20px; }
+.viewer-body img { max-width:100%; border-radius:8px; }
+.viewer-body iframe { width:100%; height:100%; border:none; border-radius:8px; }
+.viewer-body pre { background:var(--bg-input); border:1px solid var(--border); border-radius:8px; padding:16px; font-size:13px; white-space:pre-wrap; word-break:break-all; line-height:1.6; }
+
+/* Priority */
+.priority-high { border-left:3px solid var(--danger); }
+.priority-mid { border-left:3px solid var(--warning); }
+.priority-low { border-left:3px solid var(--success); }
+
+/* Admin */
+.admin-section { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); padding:20px; margin-bottom:16px; }
+.admin-section h3 { font-size:14px; font-weight:600; margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+.admin-section h3 .badge { font-size:10px; padding:2px 6px; border-radius:4px; background:var(--primary); color:#fff; font-weight:500; }
+.setting-row { display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--border); }
+.setting-row:last-child { border-bottom:none; }
+.setting-row label { flex:1; font-size:13px; }
+.setting-row input[type="text"], .setting-row select { padding:6px 10px; border:1px solid var(--border); border-radius:6px; background:var(--bg-input); color:var(--text); font-size:12px; outline:none; }
+.setting-row input[type="checkbox"] { width:18px; height:18px; accent-color:var(--primary); }
+
+/* Welcome */
+.welcome-page { max-width:900px; margin:0 auto; padding:20px 0; }
+.welcome-page .hero { text-align:center; margin-bottom:36px; }
+.welcome-page .hero h1 { font-size:28px; font-weight:800; margin-bottom:10px; background: linear-gradient(135deg, var(--primary-light), var(--purple)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.welcome-page .hero p { font-size:15px; color:var(--text-muted); }
+.feature-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px,1fr)); gap:14px; }
+.feature-card { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); padding:18px; transition: var(--transition); }
+.feature-card:hover { transform:translateY(-2px); box-shadow:var(--shadow); border-color:var(--border-light); }
+.feature-card .fc-icon { width:40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px; margin-bottom:10px; }
+.fc-icon.blue { background:rgba(59,130,246,.15); }
+.fc-icon.green { background:rgba(16,185,129,.15); }
+.fc-icon.orange { background:rgba(245,158,11,.15); }
+.fc-icon.purple { background:rgba(139,92,246,.15); }
+.feature-card h3 { font-size:14px; font-weight:600; margin-bottom:4px; }
+.feature-card p { font-size:12px; color:var(--text-muted); }
+
+@keyframes fadeIn { from{opacity:0;transform:translateY(8px);} to{opacity:1;transform:translateY(0);} }
+
+@media (max-width:768px) {
+  .sidebar { display:none; }
+  .detail-panel { width:100vw; }
+  .top-bar { padding:0 12px; gap:8px; }
+  .search-box input { width:140px; }
+  .content-area { padding:12px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Login Overlay -->
+<div class="login-overlay" id="loginOverlay"></div>
+
+<!-- App Container -->
+<div class="app-container" id="appContainer"></div>
+
+<script>
+/* ============================================================
+   AI 智能工作台 - 完整逻辑
+   ============================================================ */
+(function () {
+  'use strict';
+
+  // ========== Utils ==========
+  const $ = (sel, ctx = document) => ctx.querySelector(sel);
+  const $$ = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
+  const uid = () => '_' + Math.random().toString(36).slice(2, 10);
+  const now = () => new Date().toISOString();
+  const fmtSize = (bytes) => {
+    if (!bytes) return '0 B';
+    const k = 1024, u = ['B','KB','MB','GB'], i = Math.floor(Math.log(bytes)/Math.log(k));
+    return (bytes/Math.pow(k,i)).toFixed(1)+' '+u[i];
+  };
+  const escapeHtml = (s) => String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  // ========== Storage ==========
+  const STORAGE_KEY = 'ai_workspace_data_v1';
+  const USERS_KEY = 'ai_workspace_users_v1';
+
+  function loadData() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || getDefaultData(); }
+    catch { return getDefaultData(); }
+  }
+  function saveData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(APP_DATA)); }
+  function loadUsers() {
+    try { return JSON.parse(localStorage.getItem(USERS_KEY)) || getDefaultUsers(); }
+    catch { return getDefaultUsers(); }
+  }
+  function saveUsers() { localStorage.setItem(USERS_KEY, JSON.stringify(USERS)); }
+
+  // ========== Defaults ==========
+  function getDefaultUsers() {
+    return {
+      admin: { password: 'admin123', role: 'admin', displayName: '管理员' },
+      user:  { password: 'user123',  role: 'user',  displayName: '普通用户' }
+    };
+  }
+
+  function getDefaultData() {
+    return {
+      boards: [
+        {
+          id: 'board_longterm', name: '长期主线事项', icon: '📌', color: '#8B5CF6',
+          description: '核心战略方向，持续跟进的大目标',
+          items: [
+            {
+              id: uid(), title: '鼎校教育', icon: '🎓', priority: 'high', tags: ['核心业务'],
+              notes: '鼎校教育主营业务管理总览', createdAt: now(), updatedAt: now(),
+              prices: [], files: [],
+              children: [
+                {
+                  id: uid(), title: '鼎校阅读', icon: '📖', priority: 'high', tags: ['课程','阅读'],
+                  notes: '阅读课程相关管理', createdAt: now(), updatedAt: now(),
+                  prices: [
+                    { label: '正式课-年度', value: '12800元/年', note: '含全部教材' },
+                    { label: '正式课-季度', value: '3980元/季', note: '3个月课程' },
+                    { label: '体验课-单次', value: '49元/节', note: '试听课' },
+                    { label: '体验课-套餐', value: '99元/3节', note: '引流款' }
+                  ],
+                  files: [],
+                  children: [
+                    {
+                      id: uid(), title: '价格记录', icon: '💰', priority: 'mid', tags: ['财务'],
+                      notes: '各类课程价格体系明细', createdAt: now(), updatedAt: now(),
+                      prices: [
+                        { label: '正式课-年度', value: '12800元/年', note: '含全部教材与线上资源' },
+                        { label: '正式课-季度', value: '3980元/季', note: '3个月完整课程' },
+                        { label: '体验课-单次', value: '49元/节', note: '首次体验优惠' },
+                        { label: '体验课-3节', value: '99元/3节', note: '引流转化款' },
+                        { label: '团购-3人', value: '享9折', note: '社交裂变' },
+                        { label: '团购-5人', value: '享8折', note: '批量转化' }
+                      ],
+                      files: [], children: []
+                    },
+                    {
+                      id: uid(), title: '教学资料', icon: '📚', priority: 'mid', tags: ['资料'],
+                      notes: '阅读课程相关资料库', createdAt: now(), updatedAt: now(),
+                      prices: [], files: [], children: []
+                    },
+                    {
+                      id: uid(), title: '学员管理', icon: '👥', priority: 'mid', tags: ['运营'],
+                      notes: '学员档案与进度跟踪', createdAt: now(), updatedAt: now(),
+                      prices: [], files: [], children: []
+                    }
+                  ]
+                },
+                {
+                  id: uid(), title: '鼎校拼读', icon: '🔤', priority: 'high', tags: ['课程','拼读'],
+                  notes: '自然拼读课程相关管理', createdAt: now(), updatedAt: now(),
+                  prices: [
+                    { label: '正式课', value: '3580元/期', note: '自然拼读完整课程' },
+                    { label: '体验课', value: '79元/3节', note: '拼读体验' }
+                  ],
+                  files: [],
+                  children: [
+                    {
+                      id: uid(), title: '价格方案', icon: '💰', priority: 'mid', tags: ['财务'],
+                      notes: '拼读课程价格体系', createdAt: now(), updatedAt: now(),
+                      prices: [
+                        { label: '正式课-全套', value: '3580元', note: '含教具' },
+                        { label: '正式课-分期', value: '1200元×3期', note: '减轻压力' },
+                        { label: '体验课', value: '79元/3节', note: '引流款' }
+                      ],
+                      files: [], children: []
+                    }
+                  ]
+                },
+                {
+                  id: uid(), title: '品牌推广', icon: '📢', priority: 'mid', tags: ['市场'],
+                  notes: '品牌宣传与渠道拓展', createdAt: now(), updatedAt: now(),
+                  prices: [], files: [], children: []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          id: 'board_daily', name: '每日必干事项', icon: '☀️', color: '#F59E0B',
+          description: '每天必须完成的固定任务清单',
+          items: [
+            { id: uid(), title: '晨间复盘', icon: '🌅', priority: 'high', tags: ['习惯'], notes: '回顾昨日进度，规划今日重点', createdAt: now(), updatedAt: now(), prices: [], files: [], children: [] },
+            { id: uid(), title: '客户跟进', icon: '📞', priority: 'high', tags: ['销售'], notes: '联系3个潜在客户，更新CRM', createdAt: now(), updatedAt: now(), prices: [], files: [], children: [] },
+            { id: uid(), title: '内容输出', icon: '✍️', priority: 'mid', tags: ['运营'], notes: '发布1条朋友圈/短视频', createdAt: now(), updatedAt: now(), prices: [], files: [], children: [] },
+            { id: uid(), title: '数据记录', icon: '📊', priority: 'mid', tags: ['数据'], notes: '记录当日营收与线索数', createdAt: now(), updatedAt: now(), prices: [], files: [], children: [] }
+          ]
+        },
+        {
+          id: 'board_temp', name: '临时事项', icon: '⚡', color: '#EF4444',
+          description: '临时插入的突发任务与紧急事项',
+          items: []
+        },
+        {
+          id: 'board_future', name: '未来事项', icon: '🔭', color: '#3B82F6',
+          description: '远期规划、待启动项目与愿景目标',
+          items: []
+        }
+      ],
+      settings: { aiEnabled: true, autoSave: true, defaultPriority: 'mid' }
+    };
+  }
+
+  // ========== State ==========
+  let APP_DATA = loadData();
+  let USERS = loadUsers();
+  let CURRENT_USER = null;
+  let CURRENT_BOARD = APP_DATA.boards[0];
+  let SELECTED_ITEM = null;
+  let EXPANDED = new Set();
+
+  // ========== Init ==========
+  document.addEventListener('DOMContentLoaded', renderLoginPage);
+
+  // ========== Login ==========
+  function renderLoginPage() {
+    const overlay = $('#loginOverlay');
+    overlay.classList.remove('hidden');
+    overlay.innerHTML = `
+      <div class="login-card">
+        <div class="logo-icon">🧠</div>
+        <h1>AI 智能工作台</h1>
+        <p class="subtitle">登录后开始管理你的智能工作台</p>
+        <div class="login-tabs">
+          <button class="login-tab active" data-role="admin">👑 管理员</button>
+          <button class="login-tab" data-role="user">👤 普通用户</button>
+        </div>
+        <form class="login-form" id="loginForm">
+          <input type="text" id="loginUsername" placeholder="用户名" autocomplete="off" required>
+          <input type="password" id="loginPassword" placeholder="密码" autocomplete="off" required>
+          <button type="submit">登 录</button>
+        </form>
+        <div class="login-hint">
+          🔑 <strong>默认账号：</strong><br>
+          管理员：<code>admin</code> / <code>admin123</code><br>
+          普通用户：<code>user</code> / <code>user123</code><br>
+          <small style="color:var(--text-dim)">提示：管理员可增删改所有内容，普通用户仅可查看</small>
+        </div>
+      </div>
+    `;
+
+    let selectedRole = 'admin';
+    $$('.login-tab', overlay).forEach(tab => {
+      tab.addEventListener('click', () => {
+        $$('.login-tab', overlay).forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        selectedRole = tab.dataset.role;
+      });
+    });
+
+    $('#loginForm', overlay).addEventListener('submit', (e) => {
+      e.preventDefault();
+      const username = $('#loginUsername', overlay).value.trim();
+      const password = $('#loginPassword', overlay).value.trim();
+      doLogin(username, password, selectedRole);
+    });
+  }
+
+  function doLogin(username, password, role) {
+    const user = USERS[username];
+    if (!user || user.password !== password || user.role !== role) {
+      showToast('用户名或密码错误', 'error');
+      return;
+    }
+    CURRENT_USER = { username, ...user };
+    $('#loginOverlay').classList.add('hidden');
+    showToast(`欢迎回来，${user.displayName}！`, 'success');
+    renderApp();
+  }
+
+  function doLogout() {
+    CURRENT_USER = null;
+    SELECTED_ITEM = null;
+    EXPANDED = new Set();
+    renderLoginPage();
+  }
+
+  // ========== Render App ==========
+  function renderApp() {
+    const app = $('#appContainer');
+    const isAdmin = CURRENT_USER.role === 'admin';
+
+    app.innerHTML = `
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <div class="logo-icon">🧠</div>
+          <div><h2>AI 工作台</h2><span>Intelligent Workspace</span></div>
+        </div>
+        <nav class="board-nav" id="boardNav"></nav>
+        <div class="sidebar-footer">
+          <div class="user-info">
+            <div class="user-avatar ${CURRENT_USER.role}">${CURRENT_USER.role==='admin'?'👑':'👤'}</div>
+            <div class="user-details">
+              <div class="user-name">${CURRENT_USER.displayName}</div>
+              <span class="user-role ${CURRENT_USER.role}">${CURRENT_USER.role==='admin'?'管理员':'普通用户'}</span>
+            </div>
+          </div>
+          <button class="btn-logout" id="btnLogout">🚪 退出登录</button>
+        </div>
+      </aside>
+      <main class="main-content">
+        <header class="top-bar" id="topBar"></header>
+        <div class="content-area" id="contentArea"></div>
+      </main>
+      <div class="detail-panel" id="detailPanel"></div>
+      <div class="toast-container" id="toastContainer"></div>
+      <div class="modal-overlay" id="modalOverlay"></div>
+      <div class="viewer-overlay" id="viewerOverlay"></div>
+    `;
+
+    $('#btnLogout').addEventListener('click', doLogout);
+    renderBoardNav();
+    renderTopBar();
+    renderContent();
+  }
+
+  // ========== Board Nav ==========
+  function renderBoardNav() {
+    const nav = $('#boardNav');
+    const isAdmin = CURRENT_USER.role === 'admin';
+    let html = `<div class="board-nav-title">📋 工作板块</div>`;
+
+    APP_DATA.boards.forEach(board => {
+      const count = countItems(board.items);
+      const active = CURRENT_BOARD && CURRENT_BOARD.id === board.id ? 'active' : '';
+      html += `
+        <div class="board-item ${active}" data-board="${board.id}">
+          <div class="board-icon" style="background:${board.color}22;color:${board.color}">${board.icon}</div>
+          <div class="board-info">
+            <div class="board-name">${board.name}</div>
+            <div class="board-count">${count} 项</div>
+          </div>
+          <div class="board-color-dot" style="background:${board.color}"></div>
+        </div>
+      `;
+    });
+
+    if (isAdmin) {
+      html += `
+        <div class="board-nav-title" style="margin-top:16px;">⚙️ 管理</div>
+        <div class="board-item" id="adminSettingsBtn">
+          <div class="board-icon" style="background:rgba(139,92,246,.15);color:#8B5CF6">⚙️</div>
+          <div class="board-info"><div class="board-name">系统设置</div><div class="board-count">账号/全局</div></div>
+        </div>
+        <div class="board-item" id="exportDataBtn">
+          <div class="board-icon" style="background:rgba(16,185,129,.15);color:#10B981">📤</div>
+          <div class="board-info"><div class="board-name">导出数据</div><div class="board-count">备份到JSON</div></div>
+        </div>
+        <div class="board-item" id="importDataBtn">
+          <div class="board-icon" style="background:rgba(59,130,246,.15);color:#3B82F6">📥</div>
+          <div class="board-info"><div class="board-name">导入数据</div><div class="board-count">从JSON恢复</div></div>
+        </div>
+      `;
+    }
+
+    nav.innerHTML = html;
+
+    $$('.board-item[data-board]', nav).forEach(item => {
+      item.addEventListener('click', () => {
+        const board = APP_DATA.boards.find(b => b.id === item.dataset.board);
+        if (board) { CURRENT_BOARD = board; renderApp(); }
+      });
+    });
+
+    if (isAdmin) {
+      $('#adminSettingsBtn')?.addEventListener('click', openAdminPanel);
+      $('#exportDataBtn')?.addEventListener('click', exportData);
+      $('#importDataBtn')?.addEventListener('click', importData);
+    }
+  }
+
+  // ========== Top Bar ==========
+  function renderTopBar() {
+    const bar = $('#topBar');
+    const isAdmin = CURRENT_USER.role === 'admin';
+    bar.innerHTML = `
+      <div class="board-title-area">
+        <div class="board-icon-lg" style="background:${CURRENT_BOARD.color}22;color:${CURRENT_BOARD.color}">${CURRENT_BOARD.icon}</div>
+        <div>
+          <h1>${CURRENT_BOARD.name}</h1>
+          <p>${CURRENT_BOARD.description || ''}</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="searchInput" placeholder="搜索事项... (按 / 聚焦)">
+        </div>
+        ${isAdmin ? '<button class="btn btn-primary" id="btnAddItem">➕ 新建事项</button>' : '<button class="btn" id="btnAddItem" disabled title="仅管理员可创建">🔒 只读</button>'}
+        <button class="btn" id="btnToggleAll">${EXPANDED.size > 0 ? '📂 折叠全部' : '📁 展开全部'}</button>
+        ${isAdmin ? '<button class="btn btn-warning" id="btnBoardSettings">⚙️ 板块</button>' : ''}
+      </div>
+    `;
+
+    $('#btnAddItem').addEventListener('click', () => { if (isAdmin) openItemEditor(null, CURRENT_BOARD.items); });
+    $('#btnToggleAll').addEventListener('click', toggleAllExpand);
+    $('#searchInput').addEventListener('input', (e) => renderContent(e.target.value));
+    if (isAdmin) $('#btnBoardSettings').addEventListener('click', openBoardSettings);
+  }
+
+  // ========== Content ==========
+  function renderContent(searchQuery = '') {
+    const area = $('#contentArea');
+    const board = CURRENT_BOARD;
+    const total = countItems(board.items);
+    const withPrices = countItemsWithPrices(board.items);
+    const withFiles = countItemsWithFiles(board.items);
+    const completed = countCompleted(board.items);
+
+    let html = `
+      <div class="stats-row">
+        <div class="stat-card blue"><div class="stat-value">${total}</div><div class="stat-label">总事项数</div></div>
+        <div class="stat-card green"><div class="stat-value">${withPrices}</div><div class="stat-label">含价格记录</div></div>
+        <div class="stat-card orange"><div class="stat-value">${withFiles}</div><div class="stat-label">含资料文件</div></div>
+        <div class="stat-card purple"><div class="stat-value">${completed}</div><div class="stat-label">信息完整项</div></div>
+      </div>
+    `;
+
+    // AI Panel (admin only can generate, but all can see)
+    html += `
+      <div class="ai-panel">
+        <div class="ai-panel-header">
+          <div class="ai-icon">🤖</div>
+          <div><h3>AI 智能助手</h3><span>输入需求，AI 自动生成子任务结构</span></div>
+        </div>
+        <div class="ai-input-row">
+          <input type="text" id="aiInput" placeholder="例：为鼎校教育生成课程推广计划子任务..." ${CURRENT_USER.role!=='admin'?'readonly':''}>
+          <button class="btn btn-primary" id="btnAiGenerate" ${CURRENT_USER.role!=='admin'?'disabled':''}>✨ 生成</button>
+        </div>
+        <div class="ai-suggestions">
+          <span class="ai-suggestion-chip" data-suggest="生成价格体系">💰 价格体系</span>
+          <span class="ai-suggestion-chip" data-suggest="生成营销方案">📢 营销方案</span>
+          <span class="ai-suggestion-chip" data-suggest="生成教学大纲">📋 教学大纲</span>
+          <span class="ai-suggestion-chip" data-suggest="生成周计划">📅 周计划</span>
+          <span class="ai-suggestion-chip" data-suggest="生成竞品分析">🔍 竞品分析</span>
+        </div>
+      </div>
+    `;
+
+    const filtered = searchQuery ? filterItems(board.items, searchQuery) : board.items;
+    if (filtered.length === 0) {
+      html += `
+        <div class="empty-state">
+          <div class="empty-icon">${board.icon}</div>
+          <h3>${searchQuery ? '没有找到匹配的事项' : '还没有事项'}</h3>
+          <p>${searchQuery ? '试试其他关键词' : (CURRENT_USER.role==='admin' ? '点击右上角「新建事项」开始添加' : '请联系管理员添加事项')}</p>
+          ${!searchQuery && CURRENT_USER.role==='admin' ? '<button class="btn btn-primary" onclick="document.getElementById(\'btnAddItem\').click()">➕ 新建第一个事项</button>' : ''}
+        </div>
+      `;
+    } else {
+      html += `<div class="tree-container" id="treeContainer">`;
+      filtered.forEach(item => { html += renderTreeItem(item, 0); });
+      html += `</div>`;
+    }
+
+    // Welcome for empty boards
+    if (board.items.length === 0 && !searchQuery) {
+      html += `
+        <div class="welcome-page">
+          <div class="hero">
+            <h1>${board.icon} ${board.name}</h1>
+            <p>${board.description}</p>
+          </div>
+          <div class="feature-grid">
+            <div class="feature-card"><div class="fc-icon blue">🌳</div><h3>无限层级</h3><p>每个事项都能展开子项，没有层级限制</p></div>
+            <div class="feature-card"><div class="fc-icon green">💰</div><h3>价格记录</h3><p>为每个项目记录多种价格方案</p></div>
+            <div class="feature-card"><div class="fc-icon orange">📎</div><h3>资料存储</h3><p>上传文件、在线预览阅读</p></div>
+            <div class="feature-card"><div class="fc-icon purple">🤖</div><h3>AI 生成</h3><p>智能生成子任务结构</p></div>
+          </div>
+        </div>
+      `;
+    }
+
+    area.innerHTML = html;
+
+    // AI bindings
+    if (CURRENT_USER.role === 'admin') {
+      $('#btnAiGenerate')?.addEventListener('click', () => { const v=$('#aiInput').value.trim(); if(v) aiGenerate(v); });
+      $('#aiInput')?.addEventListener('keydown', (e) => { if(e.key==='Enter'){const v=e.target.value.trim();if(v)aiGenerate(v);} });
+      $$('.ai-suggestion-chip').forEach(chip => {
+        chip.addEventListener('click', () => { $('#aiInput').value = chip.dataset.suggest; aiGenerate(chip.dataset.suggest); });
+      });
+    }
+
+    bindTreeEvents();
+  }
+
+  // ========== Tree Item ==========
+  function renderTreeItem(item, depth) {
+    const hasChildren = item.children && item.children.length > 0;
+    const isExpanded = EXPANDED.has(item.id);
+    const priorityClass = item.priority ? `priority-${item.priority}` : '';
+    const tagsHtml = (item.tags || []).map(t => `<span class="meta-tag note">${escapeHtml(t)}</span>`).join('');
+    const pricesHtml = (item.prices && item.prices.length > 0) ? `<span class="meta-tag price">💰 ${item.prices.length}个价格</span>` : '';
+    const filesHtml = (item.files && item.files.length > 0) ? `<span class="meta-tag doc">📎 ${item.files.length}个文件</span>` : '';
+    const iconMap = { high: '🔴', mid: '🟡', low: '🟢' };
+    const priHtml = item.priority ? `<span title="优先级" style="font-size:10px">${iconMap[item.priority]}</span>` : '';
+    const isAdmin = CURRENT_USER.role === 'admin';
+
+    let html = `
+      <div class="tree-item" data-id="${item.id}">
+        <div class="tree-item-header ${priorityClass} ${SELECTED_ITEM === item.id ? 'active' : ''}" data-id="${item.id}">
+          <button class="expand-btn" data-action="toggle" data-id="${item.id}">${hasChildren ? (isExpanded ? '▼' : '▶') : '·'}</button>
+          <div class="item-icon" style="background:rgba(79,70,229,.1)">${item.icon || '📄'}</div>
+          <div class="item-title" data-action="select" data-id="${item.id}">${escapeHtml(item.title)}</div>
+          <div class="item-meta">${priHtml}${pricesHtml}${filesHtml}${tagsHtml}</div>
+          <div class="item-actions">
+            ${isAdmin ? `<button class="action-btn" data-action="add-child" data-id="${item.id}" title="添加子项">➕</button>` : ''}
+            ${isAdmin ? `<button class="action-btn" data-action="edit" data-id="${item.id}" title="编辑">✏️</button>` : ''}
+            <button class="action-btn" data-action="open-detail" data-id="${item.id}" title="详情面板">📋</button>
+            ${isAdmin ? `<button class="action-btn danger" data-action="delete" data-id="${item.id}" title="删除">🗑️</button>` : ''}
+          </div>
+        </div>
+    `;
+
+    if (hasChildren && isExpanded) {
+      html += `<div class="tree-children">`;
+      item.children.forEach(child => { html += renderTreeItem(child, depth + 1); });
+      html += `</div>`;
+    }
+    html += `</div>`;
+    return html;
+  }
+
+  // ========== Tree Events ==========
+  function bindTreeEvents() {
+    $$('.expand-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = btn.dataset.id;
+        if (EXPANDED.has(id)) EXPANDED.delete(id); else EXPANDED.add(id);
+        renderContent($('#searchInput')?.value || '');
+      });
+    });
+
+    $$('.item-title').forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        SELECTED_ITEM = el.dataset.id;
+        renderContent($('#searchInput')?.value || '');
+      });
+      el.addEventListener('dblclick', (e) => {
+        e.stopPropagation();
+        if (CURRENT_USER.role !== 'admin') return;
+        const item = findItem(CURRENT_BOARD.items, el.dataset.id);
+        if (item) openItemEditor(item, null);
+      });
+    });
+
+    $$('.action-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const action = btn.dataset.action;
+        const id = btn.dataset.id;
+        const item = findItem(CURRENT_BOARD.items, id);
+        if (!item) return;
+        switch (action) {
+          case 'add-child': openItemEditor(null, item.children, item); break;
+          case 'edit': openItemEditor(item, null); break;
+          case 'open-detail': openDetailPanel(item); break;
+          case 'delete': deleteItem(item); break;
+        }
+      });
+    });
+
+    $('.tree-container')?.addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) { SELECTED_ITEM = null; renderContent($('#searchInput')?.value || ''); }
+    });
+  }
+
+  // ========== Detail Panel ==========
+  function openDetailPanel(item) {
+    const panel = $('#detailPanel');
+    const isAdmin = CURRENT_USER.role === 'admin';
+
+    panel.innerHTML = `
+      <div class="detail-header">
+        <div class="detail-icon" style="background:rgba(79,70,229,.1)">${item.icon || '📄'}</div>
+        <h2>${escapeHtml(item.title)}</h2>
+        <button class="detail-close" id="detailClose">✕</button>
+      </div>
+      <div class="detail-body">
+        <div class="form-group">
+          <label>📝 备注说明</label>
+          <textarea class="form-control" id="detailNotes" ${isAdmin ? '' : 'readonly'}>${escapeHtml(item.notes || '')}</textarea>
+        </div>
+        <div class="form-group">
+          <label>🏷️ 标签</label>
+          <div class="tag-input-area" id="tagArea">
+            ${(item.tags || []).map((t, i) => `<span class="tag-chip">${escapeHtml(t)}<span class="tag-remove" data-i="${i}">✕</span></span>`).join('')}
+          </div>
+          ${isAdmin ? '<input type="text" class="form-control" id="newTagInput" placeholder="输入标签后回车" style="margin-top:8px;">' : ''}
+        </div>
+        <div class="form-group">
+          <label>💰 价格记录</label>
+          <div id="priceList">
+            ${(item.prices || []).map((p, i) => `
+              <div class="price-row">
+                <input class="price-label" value="${escapeHtml(p.label)}" ${isAdmin ? '' : 'readonly'} placeholder="名称">
+                <input class="price-value" value="${escapeHtml(p.value)}" ${isAdmin ? '' : 'readonly'} placeholder="价格">
+                <button class="remove-price" data-i="${i}" ${isAdmin ? '' : 'disabled'}>✕</button>
+              </div>
+            `).join('') || '<p style="color:var(--text-dim);font-size:12px;">暂无价格记录</p>'}
+          </div>
+          ${isAdmin ? '<button class="btn btn-sm btn-success" id="addPriceBtn">➕ 添加价格</button>' : ''}
+        </div>
+        <div class="form-group">
+          <label>📎 资料文件</label>
+          <div class="file-drop-zone" id="fileDropZone" ${isAdmin ? '' : 'style="pointer-events:none;opacity:.7"'}>
+            <div class="dz-icon">📁</div>
+            <p>${isAdmin ? '拖拽文件到此处，或点击上传' : '仅管理员可上传文件'}</p>
+            <input type="file" id="fileInput" multiple ${isAdmin ? '' : 'disabled'}>
+          </div>
+          <div class="file-list" id="fileList">
+            ${(item.files || []).map((f, i) => `
+              <div class="file-item">
+                <div class="file-icon">${getFileIcon(f.name)}</div>
+                <div class="file-info">
+                  <div class="file-name">${escapeHtml(f.name)}</div>
+                  <div class="file-size">${fmtSize(f.size)} · ${new Date(f.uploadedAt).toLocaleDateString()}</div>
+                </div>
+                <div class="file-actions">
+                  <button class="file-btn" data-action="view" data-i="${i}" title="查看">👁️</button>
+                  <button class="file-btn" data-action="download" data-i="${i}" title="下载">⬇️</button>
+                  ${isAdmin ? `<button class="file-btn danger" data-action="delete" data-i="${i}" title="删除">🗑️</button>` : ''}
+                </div>
+              </div>
+            `).join('') || '<p style="color:var(--text-dim);font-size:12px;">暂无文件</p>'}
+          </div>
+        </div>
+        <div class="form-group">
+          <label>🌿 子事项 (${item.children ? item.children.length : 0})</label>
+          <div class="sub-items-list" id="subList">
+            ${(item.children || []).map((c, i) => `
+              <div class="sub-item-row">
+                <span style="font-size:16px">${c.icon || '📄'}</span>
+                <input value="${escapeHtml(c.title)}" readonly>
+                ${isAdmin ? `<button class="remove-sub" data-i="${i}">✕</button>` : ''}
+              </div>
+            `).join('') || '<p style="color:var(--text-dim);font-size:12px;">暂无子事项</p>'}
+          </div>
+          ${isAdmin ? '<button class="btn btn-sm btn-primary" id="addSubBtn">➕ 快速添加子项</button>' : ''}
+        </div>
+        <div style="border-top:1px solid var(--border);padding-top:16px;font-size:11px;color:var(--text-dim);line-height:1.8;">
+          🆔 ${item.id}<br>
+          📅 创建：${new Date(item.createdAt).toLocaleString()}<br>
+          🔄 更新：${new Date(item.updatedAt).toLocaleString()}
+        </div>
+      </div>
+      ${isAdmin ? `
+        <div style="padding:16px 24px;border-top:1px solid var(--border);display:flex;gap:8px;">
+          <button class="btn btn-primary" id="saveDetailBtn" style="flex:1">💾 保存修改</button>
+          <button class="btn" id="aiEnhanceBtn">🤖 AI优化</button>
+        </div>
+      ` : ''}
+    `;
+
+    panel.classList.add('open');
+    $('#detailClose').addEventListener('click', () => panel.classList.remove('open'));
+
+    if (!isAdmin) return;
+
+    // Tags
+    $('#newTagInput')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const v = e.target.value.trim();
+        if (v) { item.tags = item.tags || []; item.tags.push(v); openDetailPanel(item); }
+      }
+    });
+    $$('.tag-remove').forEach(btn => {
+      btn.addEventListener('click', () => { item.tags.splice(parseInt(btn.dataset.i), 1); openDetailPanel(item); });
+    });
+
+    // Prices
+    $('#addPriceBtn')?.addEventListener('click', () => {
+      item.prices = item.prices || [];
+      item.prices.push({ label: '新价格', value: '0元', note: '' });
+      openDetailPanel(item);
+    });
+    $$('.remove-price').forEach(btn => {
+      btn.addEventListener('click', () => { item.prices.splice(parseInt(btn.dataset.i), 1); openDetailPanel(item); });
+    });
+
+    // Files
+    const dz = $('#fileDropZone');
+    const fi = $('#fileInput');
+    dz.addEventListener('click', () => fi.click());
+    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+    dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('dragover'); handleFileUpload(item, Array.from(e.dataTransfer.files)); });
+    fi.addEventListener('change', () => handleFileUpload(item, Array.from(fi.files)));
+
+    $$('.file-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const i = parseInt(btn.dataset.i);
+        const f = item.files[i];
+        if (btn.dataset.action === 'view') viewFile(f);
+        if (btn.dataset.action === 'download') downloadFile(f);
+        if (btn.dataset.action === 'delete') { item.files.splice(i, 1); openDetailPanel(item); saveData(); showToast('文件已删除', 'success'); }
+      });
+    });
+
+    // Sub items
+    $('#addSubBtn')?.addEventListener('click', () => {
+      const title = prompt('子事项标题：');
+      if (title) {
+        item.children = item.children || [];
+        item.children.push({ id: uid(), title, icon: '📄', priority: 'mid', tags: [], notes: '', prices: [], files: [], children: [], createdAt: now(), updatedAt: now() });
+        openDetailPanel(item); saveData();
+      }
+    });
+    $$('.remove-sub').forEach(btn => {
+      btn.addEventListener('click', () => { item.children.splice(parseInt(btn.dataset.i), 1); openDetailPanel(item); saveData(); });
+    });
+
+    // Save
+    $('#saveDetailBtn')?.addEventListener('click', () => {
+      item.notes = $('#detailNotes').value;
+      const priceRows = $$('.price-row');
+      item.prices = priceRows.map(row => ({ label: row.querySelector('.price-label').value, value: row.querySelector('.price-value').value, note: '' }));
+      item.updatedAt = now();
+      saveData();
+      showToast('✅ 已保存修改', 'success');
+      renderContent($('#searchInput')?.value || '');
+    });
+
+    // AI Enhance
+    $('#aiEnhanceBtn')?.addEventListener('click', () => {
+      const suggestions = aiEnhanceItem(item);
+      showToast(`💡 ${suggestions}`, 'info');
+    });
+  }
+
+  // ========== File Handling ==========
+  function handleFileUpload(item, files) {
+    if (!files.length) return;
+    files.forEach(file => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const fileData = { id: uid(), name: file.name, size: file.size, type: file.type, data: e.target.result, uploadedAt: now() };
+        item.files.push(fileData);
+        item.updatedAt = now();
+        saveData();
+        showToast(`📎 已上传：${file.name}`, 'success');
+        openDetailPanel(item);
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function viewFile(file) {
+    const overlay = $('#viewerOverlay');
+    let content = '';
+    if (file.type.startsWith('image/')) {
+      content = `<img src="${file.data}" alt="${escapeHtml(file.name)}">`;
+    } else if (file.type === 'application/pdf') {
+      content = `<iframe src="${file.data}" style="width:100%;height:100%"></iframe>`;
+    } else if (file.type.startsWith('video/') || file.type.startsWith('audio/')) {
+      content = `<video controls src="${file.data}" style="max-width:100%"></video>`;
+    } else if (file.type.startsWith('text/') || /\.(txt|md|json|js|html|css|csv)$/i.test(file.name)) {
+      try { content = `<pre>${escapeHtml(atob(file.data.split(',')[1]))}</pre>`; }
+      catch { content = `<iframe src="${file.data}"></iframe>`; }
+    } else {
+      content = `<div style="text-align:center;padding:40px;"><p>无法预览此文件类型</p><p style="color:var(--text-dim);font-size:12px">${file.type || '未知类型'}</p><button class="btn btn-primary" onclick="document.querySelector('.file-btn[data-action=\\'download\\']').click()">⬇️ 下载文件</button></div>`;
+    }
+    overlay.innerHTML = `
+      <div class="viewer-content">
+        <div class="viewer-header">
+          <span style="font-size:20px">${getFileIcon(file.name)}</span>
+          <h3>${escapeHtml(file.name)}</h3>
+          <button class="detail-close" id="viewerClose">✕</button>
+        </div>
+        <div class="viewer-body">${content}</div>
+      </div>
+    `;
+    overlay.classList.add('open');
+    $('#viewerClose').addEventListener('click', () => overlay.classList.remove('open'));
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.classList.remove('open'); });
+  }
+
+  function downloadFile(file) {
+    const a = document.createElement('a');
+    a.href = file.data;
+    a.download = file.name;
+    a.click();
+  }
+
+  function getFileIcon(name) {
+    const ext = name.split('.').pop().toLowerCase();
+    const map = { pdf:'📕', doc:'📘', docx:'📘', xls:'📗', xlsx:'📗', ppt:'📙', pptx:'📙', jpg:'🖼️', jpeg:'🖼️', png:'🖼️', gif:'🖼️', webp:'🖼️', svg:'🖼️', mp4:'🎬', avi:'🎬', mov:'🎬', mp3:'🎵', wav:'🎵', txt:'📄', md:'📄', json:'📄', zip:'📦', rar:'📦' };
+    return map[ext] || '📎';
+  }
+
+  // ========== Item Editor ==========
+  function openItemEditor(item, targetArray, parentItem) {
+    if (CURRENT_USER.role !== 'admin') { showToast('仅管理员可编辑', 'error'); return; }
+    const isEdit = !!item;
+    const overlay = $('#modalOverlay');
+
+    overlay.innerHTML = `
+      <div class="modal">
+        <div class="modal-header">
+          <span style="font-size:20px">${isEdit ? '✏️' : '➕'}</span>
+          <h2>${isEdit ? '编辑事项' : '新建事项'}</h2>
+          <button class="detail-close" id="modalClose">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group"><label>标题</label><input class="form-control" id="editTitle" value="${escapeHtml(item?.title || '')}" placeholder="输入事项标题"></div>
+          <div class="form-group"><label>图标 (Emoji)</label><input class="form-control" id="editIcon" value="${item?.icon || '📄'}" placeholder="如 🎯 📚 💡" style="font-size:18px;"></div>
+          <div class="form-group"><label>优先级</label>
+            <select class="form-control" id="editPriority">
+              <option value="high" ${item?.priority==='high'?'selected':''}>🔴 高</option>
+              <option value="mid" ${item?.priority==='mid'?'selected':''}>🟡 中</option>
+              <option value="low" ${item?.priority==='low'?'selected':''}>🟢 低</option>
+            </select>
+          </div>
+          <div class="form-group"><label>标签 (逗号分隔)</label><input class="form-control" id="editTags" value="${(item?.tags || []).join(', ')}" placeholder="如 课程, 重要, 待办"></div>
+          <div class="form-group"><label>备注说明</label><textarea class="form-control" id="editNotes" placeholder="详细描述...">${escapeHtml(item?.notes || '')}</textarea></div>
+          ${parentItem ? `<p style="font-size:12px;color:var(--text-dim)">📍 将作为「${escapeHtml(parentItem.title)}」的子项</p>` : ''}
+        </div>
+        <div class="modal-footer">
+          <button class="btn" id="modalCancel">取消</button>
+          <button class="btn btn-primary" id="modalSave">${isEdit ? '💾 保存' : '✅ 创建'}</button>
+        </div>
+      </div>
+    `;
+    overlay.classList.add('open');
+
+    const close = () => overlay.classList.remove('open');
+    $('#modalClose').addEventListener('click', close);
+    $('#modalCancel').addEventListener('click', close);
+
+    $('#modalSave').addEventListener('click', () => {
+      const title = $('#editTitle').value.trim();
+      if (!title) { showToast('请输入标题', 'error'); return; }
+      const tags = $('#editTags').value.split(',').map(s => s.trim()).filter(Boolean);
+
+      if (isEdit) {
+        item.title = title;
+        item.icon = $('#editIcon').value.trim() || '📄';
+        item.priority = $('#editPriority').value;
+        item.tags = tags;
+        item.notes = $('#editNotes').value;
+        item.updatedAt = now();
+      } else {
+        const newItem = { id: uid(), title, icon: $('#editIcon').value.trim() || '📄', priority: $('#editPriority').value, tags, notes: $('#editNotes').value, prices: [], files: [], children: [], createdAt: now(), updatedAt: now() };
+        if (targetArray) targetArray.push(newItem);
+      }
+      saveData(); close();
+      showToast(isEdit ? '✅ 已更新' : '✅ 已创建', 'success');
+      renderContent($('#searchInput')?.value || '');
+    });
+  }
+
+  // ========== Delete ==========
+  function deleteItem(item) {
+    if (!confirm(`确定删除「${item.title}」及其所有子项吗？`)) return;
+    if (removeItem(CURRENT_BOARD.items, item.id)) {
+      saveData();
+      showToast('🗑️ 已删除', 'success');
+      renderContent($('#searchInput')?.value || '');
+    }
+  }
+
+  // ========== AI Generate ==========
+  function aiGenerate(prompt) {
+    showToast('🤖 AI 正在生成，请稍候...', 'info');
+    setTimeout(() => {
+      const board = CURRENT_BOARD;
+      const targetParent = SELECTED_ITEM ? findItem(board.items, SELECTED_ITEM) : null;
+      const targetArray = targetParent ? targetParent.children : board.items;
+      const templates = getAiTemplates(prompt);
+
+      templates.forEach(t => {
+        targetArray.push({
+          id: uid(), title: t.title, icon: t.icon, priority: t.priority || 'mid',
+          tags: t.tags || [], notes: t.notes || '',
+          prices: t.prices || [], files: [],
+          children: (t.children || []).map(c => ({
+            id: uid(), title: c.title, icon: c.icon || '📄', priority: c.priority || 'mid',
+            tags: c.tags || [], notes: c.notes || '', prices: c.prices || [], files: [], children: [],
+            createdAt: now(), updatedAt: now()
+          })),
+          createdAt: now(), updatedAt: now()
+        });
+      });
+
+      if (targetParent) EXPANDED.add(targetParent.id);
+      saveData();
+      renderContent($('#searchInput')?.value || '');
+      showToast(`✨ AI 已生成 ${templates.length} 个事项`, 'success');
+      $('#aiInput').value = '';
+    }, 800);
+  }
+
+  function getAiTemplates(prompt) {
+    const p = prompt.toLowerCase();
+    if (p.includes('价格') || p.includes('定价')) {
+      return [{ title: '价格体系方案', icon: '💰', priority: 'high', tags: ['价格'], notes: '完整价格体系',
+        children: [
+          { title: '正式课价格', icon: '🎯', prices: [{label:'年度',value:'12800元'},{label:'季度',value:'3980元'},{label:'月度',value:'1680元'}] },
+          { title: '体验课价格', icon: '🎁', prices: [{label:'单次体验',value:'49元'},{label:'3次套餐',value:'99元'},{label:'7天体验',value:'199元'}] },
+          { title: '团购价格', icon: '👥', prices: [{label:'3人团',value:'享9折'},{label:'5人团',value:'享8折'}] }
+        ]
+      }];
+    }
+    if (p.includes('营销') || p.includes('推广')) {
+      return [{ title: '营销推广计划', icon: '📢', priority: 'high', tags: ['营销'], notes: '多渠道推广方案',
+        children: [
+          { title: '线上推广', icon: '🌐', children: [
+            { title: '短视频内容', icon: '🎬', notes: '抖音/视频号每周3条' },
+            { title: '朋友圈运营', icon: '💬', notes: '每日1条干货分享' },
+            { title: '直播引流', icon: '📹', notes: '每周2场直播' }
+          ]},
+          { title: '线下推广', icon: '🏫', children: [
+            { title: '社区活动', icon: '🎪', notes: '周末体验活动' },
+            { title: '异业合作', icon: '🤝', notes: '与书店/幼儿园合作' }
+          ]}
+        ]
+      }];
+    }
+    if (p.includes('教学') || p.includes('大纲') || p.includes('课程')) {
+      return [{ title: '教学大纲', icon: '📋', priority: 'high', tags: ['教学'], notes: '课程体系规划',
+        children: [
+          { title: '基础阶段', icon: '🌱', children: [
+            { title: '字母认知', icon: '🔤' }, { title: '基础拼读', icon: '📖' }, { title: '简单阅读', icon: '📚' }
+          ]},
+          { title: '进阶阶段', icon: '🌿', children: [
+            { title: '流利阅读', icon: '📖' }, { title: '理解分析', icon: '🧠' }, { title: '表达输出', icon: '🗣️' }
+          ]},
+          { title: '高级阶段', icon: '🌳', children: [
+            { title: '批判性阅读', icon: '🔍' }, { title: '学术写作', icon: '✍️' }
+          ]}
+        ]
+      }];
+    }
+    if (p.includes('周计划') || p.includes('计划')) {
+      return [{ title: '本周计划', icon: '📅', priority: 'high', tags: ['计划'], notes: '本周工作重点',
+        children: [
+          { title: '周一：内容创作', icon: '✍️' }, { title: '周二：客户跟进', icon: '📞' },
+          { title: '周三：团队会议', icon: '👥' }, { title: '周四：课程研发', icon: '🔬' },
+          { title: '周五：数据复盘', icon: '📊' }, { title: '周末：学习提升', icon: '📚' }
+        ]
+      }];
+    }
+    if (p.includes('竞品') || p.includes('分析')) {
+      return [{ title: '竞品分析', icon: '🔍', priority: 'mid', tags: ['分析'], notes: '竞品调研报告',
+        children: [
+          { title: '竞品A分析', icon: '🏢' }, { title: '竞品B分析', icon: '🏢' },
+          { title: '竞品C分析', icon: '🏢' }, { title: '差异化策略', icon: '💡' }
+        ]
+      }];
+    }
+    return [
+      { title: `${prompt} - 核心任务`, icon: '📌', priority: 'high', tags: ['AI生成'], notes: `关于"${prompt}"的核心任务` },
+      { title: `${prompt} - 执行细节`, icon: '📌', priority: 'mid', tags: ['AI生成'], notes: '执行细节待补充' },
+      { title: `${prompt} - 后续跟进`, icon: '📌', priority: 'low', tags: ['AI生成'], notes: '后续跟进事项' }
+    ];
+  }
+
+  function aiEnhanceItem(item) {
+    const s = [];
+    if (!item.prices?.length) s.push('建议添加价格记录');
+    if (!item.files?.length) s.push('建议上传相关资料');
+    if (!item.children?.length) s.push('建议拆分子任务');
+    if (!item.notes || item.notes.length < 10) s.push('建议补充详细描述');
+    if (!item.tags?.length) s.push('建议添加分类标签');
+    return s.join('；') || '当前事项信息完整，继续保持！';
+  }
+
+  // ========== Admin Panel ==========
+  function openAdminPanel() {
+    const overlay = $('#modalOverlay');
+    overlay.innerHTML = `
+      <div class="modal" style="width:600px;">
+        <div class="modal-header">
+          <span style="font-size:20px">⚙️</span>
+          <h2>系统设置 (管理员)</h2>
+          <button class="detail-close" id="adminClose">✕</button>
+        </div>
+        <div class="modal-body" style="max-height:60vh;overflow-y:auto;">
+          <div class="admin-section">
+            <h3>👥 账号管理 <span class="badge">ADMIN</span></h3>
+            <div id="userList">
+              ${Object.entries(USERS).map(([name, u]) => `
+                <div class="setting-row">
+                  <label>${u.displayName} (${name})</label>
+                  <select class="user-role-select" data-name="${name}">
+                    <option value="admin" ${u.role==='admin'?'selected':''}>管理员</option>
+                    <option value="user" ${u.role==='user'?'selected':''}>普通用户</option>
+                  </select>
+                  <button class="btn btn-sm danger" data-del-user="${name}" ${name==='admin'?'disabled':''}>删除</button>
+                </div>
+              `).join('')}
+            </div>
+            <div style="margin-top:12px;display:flex;gap:8px;">
+              <input class="form-control" id="newUserName" placeholder="新用户名" style="flex:1">
+              <input class="form-control" id="newUserPass" placeholder="密码" style="flex:1" type="password">
+              <select class="form-control" id="newUserRole" style="width:120px">
+                <option value="user">普通用户</option>
+                <option value="admin">管理员</option>
+              </select>
+              <button class="btn btn-primary btn-sm" id="addUserBtn">添加</button>
+            </div>
+          </div>
+          <div class="admin-section">
+            <h3>🔧 全局设置</h3>
+            <div class="setting-row"><label>AI 助手</label><input type="checkbox" id="setAi" ${APP_DATA.settings.aiEnabled ? 'checked' : ''}></div>
+            <div class="setting-row"><label>自动保存</label><input type="checkbox" id="setAuto" ${APP_DATA.settings.autoSave ? 'checked' : ''}></div>
+            <div class="setting-row">
+              <label>默认优先级</label>
+              <select class="form-control" id="setPriority" style="width:120px">
+                <option value="high" ${APP_DATA.settings.defaultPriority==='high'?'selected':''}>高</option>
+                <option value="mid" ${APP_DATA.settings.defaultPriority==='mid'?'selected':''}>中</option>
+                <option value="low" ${APP_DATA.settings.defaultPriority==='low'?'selected':''}>低</option>
+              </select>
+            </div>
+          </div>
+          <div class="admin-section">
+            <h3>🗑️ 数据管理</h3>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-warning" id="resetDataBtn">🔄 重置为默认数据</button>
+              <button class="btn btn-danger" id="clearDataBtn">⚠️ 清空所有数据</button>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn" id="adminCancel">关闭</button>
+          <button class="btn btn-primary" id="adminSave">💾 保存设置</button>
+        </div>
+      </div>
+    `;
+    overlay.classList.add('open');
+
+    $('#adminClose').addEventListener('click', () => overlay.classList.remove('open'));
+    $('#adminCancel').addEventListener('click', () => overlay.classList.remove('open'));
+
+    $('#addUserBtn').addEventListener('click', () => {
+      const name = $('#newUserName').value.trim();
+      const pass = $('#newUserPass').value.trim();
+      const role = $('#newUserRole').value;
+      if (!name || !pass) { showToast('请输入用户名和密码', 'error'); return; }
+      if (USERS[name]) { showToast('用户名已存在', 'error'); return; }
+      USERS[name] = { password: pass, role, displayName: name };
+      saveUsers(); showToast('✅ 用户已添加', 'success'); openAdminPanel();
+    });
+
+    $$('[data-del-user]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const name = btn.dataset.delUser;
+        if (confirm(`删除用户 ${name}？`)) { delete USERS[name]; saveUsers(); showToast('已删除', 'success'); openAdminPanel(); }
+      });
+    });
+
+    $('#adminSave').addEventListener('click', () => {
+      APP_DATA.settings.aiEnabled = $('#setAi').checked;
+      APP_DATA.settings.autoSave = $('#setAuto').checked;
+      APP_DATA.settings.defaultPriority = $('#setPriority').value;
+      $$('.user-role-select').forEach(sel => { const n = sel.dataset.name; if (USERS[n]) USERS[n].role = sel.value; });
+      saveData(); saveUsers();
+      overlay.classList.remove('open');
+      showToast('✅ 设置已保存', 'success'); renderApp();
+    });
+
+    $('#resetDataBtn').addEventListener('click', () => {
+      if (confirm('确定重置为默认示例数据？当前数据将丢失！')) {
+        localStorage.removeItem(STORAGE_KEY);
+        APP_DATA = loadData();
+        overlay.classList.remove('open');
+        showToast('🔄 已重置为默认数据', 'success'); renderApp();
+      }
+    });
+
+    $('#clearDataBtn').addEventListener('click', () => {
+      if (confirm('⚠️ 确定清空所有数据？此操作不可恢复！')) {
+        APP_DATA.boards.forEach(b => b.items = []);
+        saveData(); overlay.classList.remove('open');
+        showToast('🗑️ 所有数据已清空', 'success'); renderApp();
+      }
+    });
+  }
+
+  // ========== Board Settings ==========
+  function openBoardSettings() {
+    const overlay = $('#modalOverlay');
+    overlay.innerHTML = `
+      <div class="modal" style="width:550px;">
+        <div class="modal-header">
+          <span style="font-size:20px">⚙️</span>
+          <h2>板块管理</h2>
+          <button class="detail-close" id="bsClose">✕</button>
+        </div>
+        <div class="modal-body">
+          <div id="boardList">
+            ${APP_DATA.boards.map((b, i) => `
+              <div class="setting-row">
+                <span style="font-size:20px">${b.icon}</span>
+                <input class="form-control" value="${escapeHtml(b.name)}" data-bn="${i}" style="flex:1">
+                <input class="form-control" value="${b.icon}" data-bi="${i}" style="width:60px;text-align:center">
+                <input class="form-control" value="${b.color}" data-bc="${i}" style="width:80px">
+                <button class="btn btn-sm danger" data-del-board="${i}" ${APP_DATA.boards.length<=2?'disabled':''}>🗑️</button>
+              </div>
+            `).join('')}
+          </div>
+          <div style="margin-top:16px;padding:16px;background:var(--bg-input);border-radius:8px;">
+            <h4 style="margin-bottom:10px;">➕ 新建板块</h4>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <input class="form-control" id="nbName" placeholder="板块名称" style="flex:1;min-width:120px">
+              <input class="form-control" id="nbIcon" placeholder="图标" style="width:60px" value="📋">
+              <input class="form-control" id="nbColor" placeholder="颜色" style="width:80px" value="#6366F1">
+              <button class="btn btn-primary btn-sm" id="nbAdd">创建</button>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn" id="bsCancel">关闭</button>
+          <button class="btn btn-primary" id="bsSave">💾 保存</button>
+        </div>
+      </div>
+    `;
+    overlay.classList.add('open');
+
+    $('#bsClose').addEventListener('click', () => overlay.classList.remove('open'));
+    $('#bsCancel').addEventListener('click', () => overlay.classList.remove('open'));
+
+    $('#nbAdd').addEventListener('click', () => {
+      const name = $('#nbName').value.trim();
+      if (!name) { showToast('请输入板块名称', 'error'); return; }
+      APP_DATA.boards.push({ id: uid(), name, icon: $('#nbIcon').value || '📋', color: $('#nbColor').value || '#6366F1', description: '', items: [] });
+      saveData(); showToast('✅ 板块已创建', 'success'); openBoardSettings();
+    });
+
+    $$('[data-del-board]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const i = parseInt(btn.dataset.delBoard);
+        if (confirm(`删除板块「${APP_DATA.boards[i].name}」？`)) { APP_DATA.boards.splice(i, 1); saveData(); openBoardSettings(); }
+      });
+    });
+
+    $('#bsSave').addEventListener('click', () => {
+      $$('[data-bn]').forEach(input => { APP_DATA.boards[+input.dataset.bn].name = input.value; });
+      $$('[data-bi]').forEach(input => { APP_DATA.boards[+input.dataset.bi].icon = input.value; });
+      $$('[data-bc]').forEach(input => { APP_DATA.boards[+input.dataset.bc].color = input.value; });
+      saveData(); overlay.classList.remove('open');
+      showToast('✅ 板块设置已保存', 'success'); renderApp();
+    });
+  }
+
+  // ========== Export/Import ==========
+  function exportData() {
+    const data = JSON.stringify(APP_DATA, null, 2);
+    const blob = new Blob([data], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `workspace_backup_${new Date().toISOString().slice(0,10)}.json`; a.click();
+    URL.revokeObjectURL(url); showToast('📤 数据已导出', 'success');
+  }
+
+  function importData() {
+    const input = document.createElement('input');
+    input.type = 'file'; input.accept = '.json';
+    input.onchange = () => {
+      const file = input.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (!data.boards) throw new Error('无效格式');
+          APP_DATA = data; saveData(); showToast('📥 数据已导入', 'success'); renderApp();
+        } catch { showToast('❌ 文件格式错误', 'error'); }
+      };
+      reader.readAsText(file);
+    };
+    input.click();
+  }
+
+  // ========== Toggle All ==========
+  function toggleAllExpand() {
+    const allIds = new Set();
+    function collect(items) { items.forEach(i => { allIds.add(i.id); if (i.children) collect(i.children); }); }
+    collect(CURRENT_BOARD.items);
+    if (EXPANDED.size > 0) EXPANDED.clear(); else allIds.forEach(id => EXPANDED.add(id));
+    renderContent($('#searchInput')?.value || '');
+  }
+
+  // ========== Toast ==========
+  function showToast(message, type = 'info') {
+    const container = $('#toastContainer') || (() => { const c = document.createElement('div'); c.className = 'toast-container'; c.id = 'toastContainer'; document.body.appendChild(c); return c; })();
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+    toast.innerHTML = `<span>${icons[type] || ''}</span><span>${escapeHtml(message)}</span>`;
+    container.appendChild(toast);
+    setTimeout(() => toast.remove(), 3000);
+  }
+
+  // ========== Utilities ==========
+  function countItems(items) { let n = 0; items.forEach(i => { n++; if (i.children) n += countItems(i.children); }); return n; }
+  function countItemsWithPrices(items) { let n = 0; items.forEach(i => { if (i.prices?.length) n++; if (i.children) n += countItemsWithPrices(i.children); }); return n; }
+  function countItemsWithFiles(items) { let n = 0; items.forEach(i => { if (i.files?.length) n++; if (i.children) n += countItemsWithFiles(i.children); }); return n; }
+  function countCompleted(items) { let n = 0; items.forEach(i => { const s = (i.notes?1:0)+(i.prices?.length?1:0)+(i.files?.length?1:0)+(i.children?.length?1:0); if(s>=2)n++; if(i.children)n+=countCompleted(i.children); }); return n; }
+  function findItem(items, id) { for (const i of items) { if (i.id === id) return i; if (i.children) { const f = findItem(i.children, id); if (f) return f; } } return null; }
+  function removeItem(items, id) { for (let i = 0; i < items.length; i++) { if (items[i].id === id) { items.splice(i, 1); return true; } if (items[i].children && removeItem(items[i].children, id)) return true; } return false; }
+  function filterItems(items, q) {
+    const results = []; const query = q.toLowerCase();
+    items.forEach(item => {
+      const match = item.title.toLowerCase().includes(query) || (item.notes||'').toLowerCase().includes(query) || (item.tags||[]).some(t => t.toLowerCase().includes(query));
+      if (match) results.push(item);
+      else if (item.children) { const cr = filterItems(item.children, q); if (cr.length) results.push({ ...item, children: cr }); }
+    });
+    return results;
+  }
+
+  // ========== Keyboard Shortcuts ==========
+  document.addEventListener('keydown', (e) => {
+    if (!CURRENT_USER) return;
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    if (e.key === 'n' || e.key === 'N') { e.preventDefault(); if (CURRENT_USER.role==='admin') openItemEditor(null, CURRENT_BOARD.items); }
+    if (e.key === '/') { e.preventDefault(); $('#searchInput')?.focus(); }
+    if (e.key === 'Escape') { $('#detailPanel')?.classList.remove('open'); $('#modalOverlay')?.classList.remove('open'); $('#viewerOverlay')?.classList.remove('open'); }
+  });
+
+})();
+</script>
+</body>
+</html>
